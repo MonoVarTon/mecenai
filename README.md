@@ -1,5 +1,7 @@
 # Mecenai
 
+[![mecenai MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/MonoVarTon/mecenai/badges/card.svg)](https://glama.ai/mcp/servers/MonoVarTon/mecenai)
+
 **An AI sales concierge for artists and galleries.**
 Mecenai answers collectors 24/7 in their own language, knows every artwork in the catalogue, books viewings and hands the conversation to a human at the right moment.
 
