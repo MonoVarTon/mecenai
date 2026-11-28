@@ -68,7 +68,9 @@ Any MCP client (Claude Desktop, IDEs, other agents) can use the catalogue:
 | Kind | Name | What |
 |---|---|---|
 | tool | `find_artworks` | search by series or title, facts only |
-| tool | `get_price_rule` | the only way to get a price — artist-approved wording |
+| tool | `list_artworks` | browse or filter the catalogue, artist-approved price wording |
+| tool | `get_artwork` | one artwork by id, full details, no price |
+| tool | `get_price_rule` | the price of one artwork — artist-approved wording |
 | tool | `request_viewing` | ask the artist for a viewing (validated, the artist replies personally) |
 | resource | `catalog://artist` | the whole catalogue without prices |
 | prompt | `recommend_artwork` | pick works for a collector's wishes |

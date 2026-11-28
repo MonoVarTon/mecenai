@@ -25,7 +25,7 @@ def test_lists_tools_resources_prompts():
             return tools, resources, prompts
 
     tools, resources, prompts = run(go)
-    assert tools == {"find_artworks", "list_artworks", "get_price_rule", "request_viewing"}
+    assert tools == {"find_artworks", "list_artworks", "get_artwork", "get_price_rule", "request_viewing"}
     assert "catalog://artist" in resources
     assert "recommend_artwork" in prompts
 
@@ -61,3 +61,31 @@ def test_request_viewing_validates(tmp_path, monkeypatch):
     assert "valid email" in bad
     assert json.loads(ok)["ok"] is True
     assert (tmp_path / "req.jsonl").read_text().count("\n") == 1
+
+
+def test_get_artwork_has_details_but_no_price():
+    async def go():
+        async with Client(mcp) as c:
+            one = await c.call_tool("get_artwork", {"artwork_id": "venus"})
+            missing = await c.call_tool("get_artwork", {"artwork_id": "nope"})
+            return text(one), text(missing)
+
+    one, missing = run(go)
+    data = json.loads(one)
+    assert data["id"] == "venus" and data["description"]
+    assert "price" not in one and "1050" not in one
+    assert "unknown artwork" in missing
+
+
+def test_tools_are_documented_for_agents():
+    async def go():
+        async with Client(mcp) as c:
+            return (await c.list_tools()).tools
+
+    for t in run(go):
+        assert len(t.description) > 150, t.name
+        assert t.annotations is not None, t.name
+        for name, prop in t.input_schema.get("properties", {}).items():
+            assert prop.get("description"), f"{t.name}.{name}"
+    viewing = next(t for t in run(go) if t.name == "request_viewing")
+    assert viewing.annotations.read_only_hint is False and viewing.annotations.open_world_hint is True
