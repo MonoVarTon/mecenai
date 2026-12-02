@@ -11,7 +11,7 @@ Mecenai answers collectors 24/7 in their own language, knows every artwork in th
 
 **▶ In production: [budzko.art](https://budzko.art)** — the concierge of painter Katsiaryna Budzko, on every page of her site (button *Ask about a painting*).
 
-**Status:** v0.4 (November 2026) — concierge on a real LLM (Groq), model evaluation, an MCP server for other AI agents, and a public demo. This README describes where the product is going; each capability is marked with its current state.
+**Product milestone:** v0.4 (November 2026) — concierge on a real LLM (Groq), model evaluation, an MCP server for other AI agents, and a public demo. **Runtime versions:** web application `0.8.4` (`app.main:app`); MCP server `0.8.0` (`mcp_server.py`, also used in `server.json`). Product milestone numbers in the roadmap are separate from runtime software versions. This README describes where the product is going; each capability is marked with its current state.
 
 ## Why
 
