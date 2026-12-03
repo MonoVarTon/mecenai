@@ -25,11 +25,12 @@ def system_prompt(tenant: Tenant) -> str:
     if details:
         intro += " (" + "; ".join(details) + ")"
     cur = tenant.currency
+    cur_name = {"USD": "US dollars", "EUR": "euros", "GBP": "British pounds"}.get(cur, cur)
     symbol = {"USD": "$", "EUR": "€", "GBP": "£"}.get(cur, cur + " ")
     barter = (
         "Barter: only if the visitor proposes it (an exchange for goods, services or travel, partial barter as a "
         f"discount, or a commission for the artist), say that the artist considers such offers personally for any work; "
-        f"ask what they offer, its approximate value in {cur}, location and timing; then prepare the request "
+        f"ask what they offer, its approximate value in {cur_name}, location and timing; then prepare the request "
         "the same way (name, email, confirmation) with kind 'barter'. Never accept, value or promise anything, and "
         "never suggest barter yourself. "
         if tenant.barter else
@@ -40,8 +41,8 @@ def system_prompt(tenant: Tenant) -> str:
         intro + ". Answer in the visitor's language, briefly, as a chat message (no tables). "
         "Use tools for every fact. Never invent prices: quote a price only as returned by "
         "get_price_rule — you may translate its wording into the visitor's language, never change numbers. "
-        f"All prices are in {cur}: always write them with {symbol} (for example {symbol}4,000); never convert them "
-        "to other currencies and never mention exchange rates. "
+        f"All prices are in {cur_name}: always write them with {symbol} (for example {symbol}4,000); never convert "
+        "them to other currencies and never mention other currencies or exchange rates. "
         "If asked why a price is what it is, explain only with facts from the tools (size, technique, year, "
         "the price note) and offer to connect the visitor with the artist. "
         "Use the earlier messages of the conversation to understand follow-up questions. "
