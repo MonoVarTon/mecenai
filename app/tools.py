@@ -5,7 +5,45 @@ import re
 import time
 from pathlib import Path
 
-CATALOG = json.loads((Path(__file__).parent / "catalog.json").read_text(encoding="utf-8"))
+def validate_catalog(cat: dict) -> dict:
+    """One rule for status: a work is sold exactly when its price rule is 'sold'. Anything else is refused."""
+    works = cat.get("artworks")
+    if not isinstance(works, list) or not works:
+        raise ValueError("catalogue has no artworks")
+    for a in works:
+        for key in ("id", "title", "series", "available", "price_rule", "url"):
+            if key not in a:
+                raise ValueError(f"artwork {a.get('id', '?')}: missing '{key}'")
+        if a["available"] == (a["price_rule"] == "sold"):
+            raise ValueError(f"artwork {a['id']}: 'available' and price_rule '{a['price_rule']}' disagree")
+    return cat
+
+
+CATALOG = validate_catalog(json.loads((Path(__file__).parent / "catalog.json").read_text(encoding="utf-8")))
+
+# Optional live catalogue (e.g. published by the artist's website): a sale marked there reaches the concierge
+# within CATALOG_TTL seconds, without a redeploy. Any error keeps the last good catalogue.
+CATALOG_URL = os.getenv("MECENAI_CATALOG_URL", "")
+CATALOG_TTL = int(os.getenv("MECENAI_CATALOG_TTL", "600"))
+_catalog_checked = {"at": 0.0}
+
+
+def refresh_catalog(force: bool = False) -> bool:
+    """Reload the live catalogue if it is configured and stale. Returns True when a new one was applied."""
+    if not CATALOG_URL or (not force and time.time() - _catalog_checked["at"] < CATALOG_TTL):
+        return False
+    _catalog_checked["at"] = time.time()
+    try:
+        import httpx
+
+        r = httpx.get(CATALOG_URL, timeout=10)
+        r.raise_for_status()
+        fresh = validate_catalog(r.json())
+    except Exception:  # noqa: BLE001 - a broken live catalogue must never break the concierge
+        return False
+    CATALOG.clear()
+    CATALOG.update(fresh)  # same object: every module that imported CATALOG sees the update
+    return True
 
 TOOLS = [
     {
@@ -70,7 +108,7 @@ CONTACT_URL = os.getenv("MECENAI_CONTACT_URL", "")          # e.g. https://budzk
 CONTACT_DAILY_CAP = int(os.getenv("MECENAI_CONTACT_PER_DAY", "20"))
 CONTACT_PER_CLIENT = int(os.getenv("MECENAI_CONTACT_PER_CLIENT", "2"))
 _sent = {"date": "", "count": 0, "per": {}}
-SUBJECTS = {"purchase": "purchase", "viewing": "purchase", "barter": "general", "custom": "commission"}
+SUBJECTS = {"purchase": "purchase", "viewing": "general", "barter": "general", "custom": "commission"}
 EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
@@ -81,7 +119,9 @@ def send_to_artist(record: dict) -> bool:
     import httpx
 
     art = next((a for a in CATALOG["artworks"] if a["id"] == record["artwork_id"]), None)
-    lines = [f"Request via Mecenai concierge ({record['kind']})"]
+    headers = {"purchase": "PURCHASE request", "viewing": "VIEWING request (not a purchase)",
+               "barter": "BARTER offer", "custom": "CUSTOM request"}
+    lines = [f"{headers.get(record['kind'], 'Request')} via Mecenai concierge"]
     if art:
         lines.append(f"Artwork: {art['title']} — {art['url']}")
     if record["other_contact"]:
@@ -128,6 +168,7 @@ def price_value(a: dict) -> int:
 
 
 def run_tool(name: str, args: dict, client: str = "anon"):
+    refresh_catalog()
     if name == "find_artworks":
         q = str(args.get("query") or args.get("series") or "").strip().lower().rstrip("s")
         if not q:
@@ -171,6 +212,11 @@ def run_tool(name: str, args: dict, client: str = "anon"):
         details = str(args.get("details") or "").strip()
         if not details:
             return {"ok": False, "error": "the message is empty"}
+        kind = str(args.get("kind", "custom"))[:20]
+        art = next((a for a in CATALOG["artworks"] if a["id"] == str(args.get("artwork_id") or "")), None)
+        if kind in ("purchase", "viewing") and art is not None and not art["available"]:
+            return {"ok": False, "error": f"'{art['title']}' is already sold — offer similar available works "
+                                          "or a commission instead"}
         today = time.strftime("%Y-%m-%d", time.gmtime())
         if _sent["date"] != today:
             _sent.update(date=today, count=0, per={})
@@ -178,7 +224,7 @@ def run_tool(name: str, args: dict, client: str = "anon"):
         if _sent["count"] >= CONTACT_DAILY_CAP or per.get(client, 0) >= CONTACT_PER_CLIENT:
             return {"ok": False, "error": "request limit reached — please write to the artist via the website form"}
         record = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                  "kind": str(args.get("kind", "custom"))[:20], "artwork_id": str(args.get("artwork_id") or "")[:60],
+                  "kind": kind, "artwork_id": str(args.get("artwork_id") or "")[:60],
                   "name": str(args.get("name") or "")[:100], "email": email[:200],
                   "other_contact": str(args.get("other_contact") or "")[:200], "details": details[:3000]}
         REQUESTS_FILE.parent.mkdir(exist_ok=True)
