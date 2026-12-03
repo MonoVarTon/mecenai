@@ -1,6 +1,6 @@
 # Mecenai MCP server (stdio) — used by MCP directories (e.g. Glama) to start the server and list its tools.
 # The web concierge runs separately (see render.yaml).
-FROM python:3.12-slim
+FROM python:3.15-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.txt .
