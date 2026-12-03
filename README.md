@@ -114,7 +114,9 @@ Add an artist: copy [`examples/tenants/atelier-demo`](examples/tenants/atelier-d
 | Prices stay exact in any currency | `price_rule` (`price:2800`, `from:500`, `sold`, `on_request`) + the tenant's currency; the output guard knows $, €, £ |
 | A sale shows up without a redeploy | optional `catalog_url`, refreshed every 10 minutes; a broken feed keeps the last good catalogue |
 
-`MECENAI_TENANTS_DIR` points the service to another folder (for example a private repository with client data); `MECENAI_DEFAULT_TENANT` picks who answers on the old single-artist URLs.
+Client data does not have to live in this public repository. Set `MECENAI_TENANTS_REPO=owner/repo` and `MECENAI_TENANTS_TOKEN` (a fine-grained token with read-only *Contents* on that one repository): the service reads `tenants/<slug>/profile.json` and `catalog.json` from it at start and every 10 minutes. A new client gets their chat and `/mcp/<slug>/` endpoint without a redeploy; a broken client folder is skipped, never taking the others down. `MECENAI_TENANTS_DIR` points to a local folder instead; `MECENAI_DEFAULT_TENANT` picks who answers on the old single-artist URLs.
+
+`.github/workflows/deploy-guard.yml` checks after every push to main and every hour that production runs the version on main; if not, it asks Render to deploy (with the `RENDER_DEPLOY_HOOK` secret) and keeps a GitHub issue open until production catches up.
 
 ## Roadmap
 
