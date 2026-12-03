@@ -134,8 +134,9 @@ def test_http_catalog_profile_and_embed_are_per_tenant():
     prof = client.get("/profile", params={"t": B}).json()
     assert prof["artist"]["name"] == "Marco Rinaldi" and "contact_url" not in json.dumps(prof)
     csp = client.get("/embed", params={"t": B}).headers["content-security-policy"]
-    assert "https://atelier-demo.example" in csp.split() and "budzko" not in csp
-    assert "https://budzko.art" in client.get("/embed").headers["content-security-policy"].split()
+    assert csp == "frame-ancestors 'self' https://atelier-demo.example"
+    assert client.get("/embed").headers["content-security-policy"] == (
+        "frame-ancestors 'self' https://budzko.art https://www.budzko.art")
 
 
 def test_a_site_cannot_talk_for_another_artist():
