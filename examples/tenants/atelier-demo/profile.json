@@ -1,0 +1,18 @@
+{
+  "slug": "atelier-demo",
+  "artist": {
+    "name": "Marco Rinaldi",
+    "name_ru": "Марко Ринальди",
+    "pronoun": "he",
+    "role": "sculptor"
+  },
+  "website": "https://atelier-demo.example",
+  "site_origins": [
+    "https://atelier-demo.example"
+  ],
+  "contact_url": "",
+  "currency": "EUR",
+  "barter": false,
+  "artwork_path_pattern": "^/works/([a-z0-9-]+)/?$",
+  "_note": "Fictional demo tenant: copy this folder to tenants/<your-slug>/ and edit it."
+}

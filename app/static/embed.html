@@ -69,13 +69,23 @@ body{min-height:0}
 </section>
 <script>
 const P=new URLSearchParams(location.search);const ART=(P.get('art')||'').replace(/[^a-z0-9-]/g,'').slice(0,60);let ARTT='';
-const T={
- en:{who:'Concierge',hi:"Hello! I'm Katsiaryna Budzko's concierge. Ask me about her paintings, prices or availability.",
-  ph:'Ask about a painting…',note:'AI concierge · requests reach the artist only after you confirm',art:'You are looking at ',send:'Send',about:'Tell me about ',chips:['Which works are available now?','What do you have from Silent Lights?','Can I offer something in exchange for a painting?'],here:['How much is this painting?','Tell me the story of this painting']},
- ru:{who:'Консьерж',hi:'Здравствуйте! Я консьерж художницы Катерины Будзько. Спросите о её картинах, ценах или наличии.',
-  ph:'Спросите о картине…',note:'ИИ-консьерж · заявка уходит художнице только после вашего подтверждения',art:'Вы смотрите картину ',send:'Отправить',about:'Расскажите о картине ',chips:['Какие работы сейчас в наличии?','Что есть из серии Silent Lights?','Можно предложить обмен вместо оплаты?'],here:['Сколько стоит эта картина?','Расскажите историю этой картины']},
- ar:{who:'المساعد',hi:'مرحباً! أنا مساعد الفنانة كاتسيارينا بودزكو. اسألني عن لوحاتها وأسعارها وتوفرها.',
-  ph:'اسأل عن لوحة…',note:'مساعد ذكي · يصل طلبك إلى الفنانة فقط بعد تأكيدك',art:'أنت تشاهد لوحة ',send:'إرسال',about:'أخبرني عن لوحة ',chips:['ما هي الأعمال المتوفرة الآن؟','ما هي أعمال سلسلة Silent Lights؟','هل يمكنني عرض مقايضة بدل الدفع؟'],here:['كم سعر هذه اللوحة؟','أخبرني بقصة هذه اللوحة']}};
+const TEN=(P.get('t')||'').replace(/[^a-z0-9-]/g,'').slice(0,40);const TQ=TEN?'?t='+encodeURIComponent(TEN):'';
+let PR={artist:{name:'the artist',pronoun:'they'},greeting:{},series:[],barter:false,website:''};
+const G={she:{en:'her',ru:'художницы',rud:'художнице',ar:'الفنانة'},he:{en:'his',ru:'художника',rud:'художнику',ar:'الفنان'},they:{en:'their',ru:'художника',rud:'художнику',ar:'الفنان'}};
+function texts(){const g=G[PR.artist.pronoun]||G.they,n=PR.artist.name,nr=PR.artist.name_ru||n,na=PR.artist.name_ar||n;
+ const s=PR.featured_series||PR.series[0]||'';const gr=PR.greeting||{};
+ const pt=PR.artist.role==='painter',w=pt?{en:'painting',ru1:'картине',ru2:'картину',ru3:'эта картина',ru4:'этой картины',ar:'لوحة'}:{en:'work',ru1:'работе',ru2:'работу',ru3:'эта работа',ru4:'этой работы',ar:'عمل'};
+ return{
+ en:{who:'Concierge',hi:gr.en||`Hello! I'm ${n}'s concierge. Ask me about ${g.en} works, prices or availability.`,
+  ph:`Ask about a ${w.en}…`,note:'AI concierge · requests reach the artist only after you confirm',art:'You are looking at ',send:'Send',
+  chips:['Which works are available now?',s&&`What do you have from ${s}?`,PR.barter&&`Can I offer something in exchange for a ${w.en}?`].filter(Boolean),here:[`How much is this ${w.en}?`,`Tell me the story of this ${w.en}`]},
+ ru:{who:'Консьерж',hi:gr.ru||`Здравствуйте! Я консьерж ${g.ru} ${nr}. Спросите о работах, ценах или наличии.`,
+  ph:`Спросите о ${w.ru1}…`,note:`ИИ-консьерж · заявка уходит ${g.rud} только после вашего подтверждения`,art:`Вы смотрите ${w.ru2} `,send:'Отправить',
+  chips:['Какие работы сейчас в наличии?',s&&`Что есть из серии ${s}?`,PR.barter&&'Можно предложить обмен вместо оплаты?'].filter(Boolean),here:[`Сколько стоит ${w.ru3}?`,`Расскажите историю ${w.ru4}`]},
+ ar:{who:'المساعد',hi:gr.ar||`مرحباً! أنا مساعد ${g.ar} ${na}. اسألني عن الأعمال وأسعارها وتوفرها.`,
+  ph:`اسأل عن ${w.ar}…`,note:'مساعد ذكي · يصل طلبك فقط بعد تأكيدك',art:'أنت تشاهد عمل ',send:'إرسال',
+  chips:['ما هي الأعمال المتوفرة الآن؟',s&&`ما هي أعمال سلسلة ${s}؟`,PR.barter&&'هل يمكنني عرض مقايضة بدل الدفع؟'].filter(Boolean),here:['كم سعر هذا العمل؟','أخبرني بقصة هذا العمل']}}}
+let T=texts();
 let LANG=(()=>{const pl=P.get('lang');if(T[pl])return pl;try{const s=localStorage.getItem('mecenai_lang');if(T[s])return s}catch(e){}const n=(navigator.language||'en').slice(0,2);return T[n]?n:'en'})();
 function setLang(l,keepLog){LANG=l;try{localStorage.setItem('mecenai_lang',l)}catch(e){}const t=T[l],chat=document.querySelector('.chat');
  chat.dir=l==='ar'?'rtl':'ltr';document.getElementById('who').textContent=t.who;q.placeholder=t.ph;document.getElementById('note').textContent=t.note;b.textContent=t.send;
@@ -84,17 +94,21 @@ function setLang(l,keepLog){LANG=l;try{localStorage.setItem('mecenai_lang',l)}ca
  if(!keepLog){log.innerHTML='';hist.length=0;add(t.hi+(ARTT?' '+t.art+ARTT+'.':''),'bot')}}
 function detect(text){if(/[\u0600-\u06FF]/.test(text))return 'ar';if(/[\u0400-\u04FF]/.test(text))return 'ru';if(/[a-z]{3,}/i.test(text))return 'en';return LANG}
 const hist=[];const log=document.getElementById('log'),f=document.getElementById('f'),q=document.getElementById('q'),b=document.getElementById('b');
-
+let LINK=null;
 function add(text,cls,tools){const d=document.createElement('div');d.className='msg '+cls;
- String(text).replace(/\*\*/g,'').replace(/<(https?:[^>]+)>/g,'$1').split(/(https:\/\/budzko\.art\/[^\s)»"'<>]*)/).forEach((part,i)=>{if(i%2){const a=document.createElement('a');a.href=part;a.target='_blank';a.rel='noopener';a.textContent=part.replace('https://','');d.appendChild(a)}else d.appendChild(document.createTextNode(part))});
- 
+ const clean=String(text).replace(/\*\*/g,'').replace(/<(https?:[^>]+)>/g,'$1');
+ (LINK?clean.split(LINK):[clean]).forEach((part,i)=>{if(i%2){const a=document.createElement('a');a.href=part;a.target='_blank';a.rel='noopener';a.textContent=part.replace('https://','');d.appendChild(a)}else d.appendChild(document.createTextNode(part))});
  log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 async function ask(text){if(!text.trim())return;const d=detect(text);if(d!==LANG)setLang(d,true);add(text,'me');q.value='';b.disabled=true;const wait=add('…','bot');
- try{const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,history:hist.slice(-10),lang:LANG,artwork_id:ART||null})});
+ try{const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,history:hist.slice(-10),lang:LANG,artwork_id:ART||null,tenant:TEN||null})});
   const j=await r.json();wait.remove();add(r.ok?j.reply:(j.detail||'Please try again.'),'bot',r.ok?j.tool_calls:[]);if(r.ok){hist.push({role:'user',content:text},{role:'assistant',content:j.reply,sig:j.sig})}}
  catch(e){wait.remove();add('Connection problem — please try again.','bot')}b.disabled=false;q.focus()}
 f.onsubmit=e=>{e.preventDefault();ask(q.value)};
 document.querySelectorAll('#langs button').forEach(x=>x.onclick=()=>setLang(x.dataset.l,false));document.getElementById('x').onclick=()=>parent.postMessage({mecenai:'close'},'*');
-if(ART){fetch('/catalog').then(r=>r.json()).then(c=>{const a=c.artworks.find(x=>x.id===ART);if(a){ARTT=a.title}setLang(LANG,false)}).catch(()=>setLang(LANG,false))}else setLang(LANG,false);
+fetch('/profile'+TQ).then(r=>r.json()).then(p=>{PR=p;T=texts();
+ const host=(p.website||'').replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/[.]/g,'\\.');
+ if(host)LINK=new RegExp('(https://(?:www\\.)?'+host+'/[^\\s)»"\'<>]*)');
+ return ART?fetch('/catalog'+TQ).then(r=>r.json()).then(c=>{const a=c.artworks.find(x=>x.id===ART);if(a)ARTT=a.title}):null})
+ .catch(()=>{}).finally(()=>setLang(LANG,false));
 </script>
 </body></html>
