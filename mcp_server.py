@@ -10,7 +10,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from app.tools import CATALOG, public, run_tool
+from app.tools import CATALOG, public, refresh_catalog, run_tool
 
 ArtworkId = Annotated[str, Field(
     description="Artwork id: the lowercase slug from find_artworks / list_artworks results, the same as the last "
@@ -72,6 +72,7 @@ def get_artwork(artwork_id: ArtworkId) -> dict:
     No price: call get_price_rule for it. Unknown id returns {"error": "unknown artwork"}.
     Example: artwork_id="luna" -> {"id": "luna", "title": "Luna", "series": "I am a Planet", "available": false, ...}
     """
+    refresh_catalog()
     art = next((a for a in CATALOG["artworks"] if a["id"] == artwork_id.strip().lower()), None)
     if art is None:
         return {"error": "unknown artwork", "hint": "use find_artworks or list_artworks to get valid ids"}
@@ -111,6 +112,7 @@ def request_viewing(
     Returns {"ok": true, ...} when sent, or {"ok": false, "error": ...} for an unknown artwork, a sold artwork
     ('this artwork is not available') or an invalid email. The artist then answers by email.
     """
+    refresh_catalog()
     art = next((a for a in CATALOG["artworks"] if a["id"] == artwork_id), None)
     if art is None:
         return {"ok": False, "error": "unknown artwork"}
@@ -123,6 +125,7 @@ def request_viewing(
 @mcp.resource("catalog://artist")
 def catalog() -> str:
     """The whole catalogue without prices."""
+    refresh_catalog()
     works = [public(a) for a in CATALOG["artworks"]]
     return json.dumps({"artist": CATALOG["artist"], "about": CATALOG.get("about", ""),
                        "website": CATALOG.get("website", ""), "artworks": works}, ensure_ascii=False, indent=2)
