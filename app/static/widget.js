@@ -1,10 +1,22 @@
-/* Mecenai concierge widget. Add to a page: <script src="/mecenai-widget.js" defer></script>
+/* Mecenai concierge widget. Add one line to every page of the artist's site:
+     <script src="https://mecenai.onrender.com/widget.js" data-tenant="your-slug" defer></script>
+   Optional: data-artwork-path="^/works/([a-z0-9-]+)/?$" (how artwork pages look; default /gallery/<id>/),
+             data-base="https://..." (the Mecenai service), or <meta name="mecenai:artwork" content="<id>"> on a page.
    The chat lives in an iframe from the Mecenai service, so the host site's styles and scripts stay untouched. */
 (function () {
   if (window.__mecenai) return; window.__mecenai = true;
-  var BASE = 'https://mecenai.onrender.com';
-  var m = location.pathname.match(/^\/gallery\/([a-z0-9-]+)\/?$/);
-  var art = m ? m[1] : '';
+  var me = document.currentScript || document.querySelector('script[data-tenant]') || {};
+  var ds = me.dataset || {};
+  var BASE = (ds.base || 'https://mecenai.onrender.com').replace(/\/+$/, '');
+  var tenant = (ds.tenant || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  var meta = document.querySelector('meta[name="mecenai:artwork"]');
+  var art = meta ? meta.content : '';
+  if (!art) {
+    var re; try { re = new RegExp(ds.artworkPath || '^/gallery/([a-z0-9-]+)/?$'); } catch (e) { re = /^\/gallery\/([a-z0-9-]+)\/?$/; }
+    var m = location.pathname.match(re);
+    art = m && m[1] ? m[1] : '';
+  }
+  art = art.replace(/[^a-z0-9-]/g, '').slice(0, 60);
   var lang = (document.documentElement.lang || navigator.language || 'en').slice(0, 2);
   var css = document.createElement('style');
   css.textContent =
@@ -18,6 +30,7 @@
     '@media (max-width:600px){.mcn-panel{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.mcn-btn{right:14px;bottom:14px}}';
   document.head.appendChild(css);
   var labels = { ru: 'Спросить о картине', ar: 'اسأل عن لوحة', en: 'Ask about a painting' };
+  if (ds.label) labels = { ru: ds.label, ar: ds.label, en: ds.label };
   var waits = { ru: 'Консьерж просыпается… до минуты', ar: 'المساعد يستيقظ… حتى دقيقة', en: 'The concierge is waking up… up to a minute' };
   var L = labels[lang] ? lang : 'en';
   var btn = document.createElement('button');
@@ -31,7 +44,7 @@
       panel.appendChild(wait);
       frame = document.createElement('iframe');
       frame.title = labels[L];
-      frame.src = BASE + '/embed?lang=' + L + (art ? '&art=' + encodeURIComponent(art) : '');
+      frame.src = BASE + '/embed?lang=' + L + (tenant ? '&t=' + tenant : '') + (art ? '&art=' + encodeURIComponent(art) : '');
       frame.onload = function () { wait.remove(); };
       panel.appendChild(frame);
     }

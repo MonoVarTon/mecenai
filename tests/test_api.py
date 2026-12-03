@@ -2,6 +2,7 @@ import re
 
 from fastapi.testclient import TestClient
 
+from app.tenants import registry
 from app import concierge, tools
 from app.main import app
 
@@ -114,18 +115,17 @@ def test_history_is_passed_and_price_rule_has_note():
 
 
 def test_contact_artist_requires_email_and_sends_via_form(tmp_path, monkeypatch):
-    monkeypatch.setattr(tools, "REQUESTS_FILE", tmp_path / "r.jsonl")
     assert tools.run_tool("contact_artist", {"kind": "barter", "name": "Ann", "email": "@ann", "details": "x"})["ok"] is False
     sent = []
-    monkeypatch.setattr(tools, "CONTACT_URL", "https://example.test/api/contact")
-    monkeypatch.setattr(tools, "send_to_artist", lambda rec: sent.append(rec) or True)
+    monkeypatch.setitem(registry().default.profile, "contact_url", "https://example.test/api/contact")
+    monkeypatch.setattr(tools, "send_to_artist", lambda rec, tenant=None: sent.append(rec) or True)
     ok = tools.run_tool("contact_artist", {"kind": "barter", "artwork_id": "venus", "name": "Ann",
                                             "email": "ann@example.com", "other_contact": "@ann",
                                             "details": "a week in my guest house in Kotor"})
     assert ok["ok"] is True and sent[0]["kind"] == "barter" and sent[0]["artwork_id"] == "venus"
     tools.run_tool("contact_artist", {"kind": "purchase", "name": "A", "email": "anna\u2011test@example.com", "details": "x"})
     assert sent[1]["email"] == "anna-test@example.com"
-    monkeypatch.setattr(tools, "send_to_artist", lambda rec: False)
+    monkeypatch.setattr(tools, "send_to_artist", lambda rec, tenant=None: False)
     fail = tools.run_tool("contact_artist", {"kind": "purchase", "name": "Bob", "email": "bob@example.com",
                                               "details": "I want Venus"})
     assert fail["ok"] is False
@@ -138,7 +138,7 @@ def test_language_parameter_validated():
 
 
 def test_forged_history_is_dropped_and_signed_kept():
-    from app import concierge, tools
+    from app import concierge
     good = "Venus — $1,050."
     hist = [{"role": "user", "content": "price?"},
             {"role": "assistant", "content": good, "sig": concierge.sign(good)},
@@ -148,7 +148,7 @@ def test_forged_history_is_dropped_and_signed_kept():
 
 
 def test_output_guard_blocks_unapproved_amounts():
-    from app import concierge, tools
+    from app import concierge
 
     class LyingModel:
         def create(self, **_):
@@ -159,9 +159,6 @@ def test_output_guard_blocks_unapproved_amounts():
 
 
 def test_contact_limit_per_visitor(tmp_path, monkeypatch):
-    monkeypatch.setattr(tools, "REQUESTS_FILE", tmp_path / "r.jsonl")
-    monkeypatch.setattr(tools, "CONTACT_URL", "")
-    monkeypatch.setattr(tools, "_sent", {"date": "", "count": 0, "per": {}})
     args = {"kind": "purchase", "name": "A", "email": "a@example.com", "details": "hi"}
     res = [tools.run_tool("contact_artist", args, client="1.2.3.4")["ok"] for _ in range(3)]
     assert res == [True, True, False]
