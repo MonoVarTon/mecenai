@@ -15,8 +15,9 @@ def _t(tenant: Tenant | None) -> Tenant:
 TOOLS = [
     {
         "name": "find_artworks",
-        "description": "Find artworks by series name or artwork title (partial match). Returns facts, "
-                       "description and page link, without prices.",
+        "description": "Find artworks by series name or artwork title (partial match). Returns facts and page "
+                       "link, without prices; the full description (story) comes when at most 3 works match, so ask "
+                       "with the exact title to tell the story of one work.",
         "input_schema": {
             "type": "object",
             "properties": {"query": {"type": "string", "description": "series name or artwork title"}},
@@ -110,10 +111,14 @@ def send_to_artist(record: dict, tenant: Tenant | None = None) -> bool:
 PRIVATE = ("price_rule", "price_framed_usd", "price_note")
 
 
+STORY_LIMIT = 3  # artworks per answer that come with their full description
+
+
 def public(a: dict, short: bool = False) -> dict:
     keep = {k: v for k, v in a.items() if k not in PRIVATE}
     if short:
         keep.pop("description", None)
+        keep.pop("image", None)
     return keep
 
 
@@ -159,8 +164,10 @@ def run_tool(name: str, args: dict, client: str = "anon", tenant: Tenant | None 
         if not q:
             return []
         found = [a for a in works if q in a["series"].lower() or q in a["title"].lower()]
-        # prices are never exposed here: only get_price_rule returns approved wording
-        return [public(a) for a in found]
+        # prices are never exposed here: only get_price_rule returns approved wording.
+        # Stories only for a few matches: a whole series with every description costs thousands of tokens
+        # per turn (provider limits are per minute); ask again with a title to get one work's story.
+        return [public(a, short=len(found) > STORY_LIMIT) for a in found]
     if name == "list_artworks":
         series = str(args.get("series") or "").strip().lower()
         in_series = [a for a in works if not series or series in a["series"].lower()]

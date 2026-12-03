@@ -128,9 +128,9 @@ class OpenAICompatibleModel:
         return self.from_openai(r.json())
 
 
-def build_model():
+def build_model(api_key: str | None = None):
     from . import config
 
     if config.MODEL_BACKEND == "groq":
-        return OpenAICompatibleModel(config.GROQ_API_KEY, config.GROQ_MODEL, config.GROQ_URL)
+        return OpenAICompatibleModel(api_key or config.GROQ_API_KEY, config.GROQ_MODEL, config.GROQ_URL)
     return ScriptedModel()

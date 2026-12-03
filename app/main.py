@@ -17,6 +17,18 @@ from .models import build_model
 from .tenants import Tenant, registry
 
 model = build_model()
+_tenant_models: dict[str, object] = {}
+
+
+def model_for(tenant: Tenant):
+    """A tenant may bring its own model key (profile "model_key_env": the NAME of an env var, never the key):
+    provider limits apply per account, so each studio client on its own key never slows the others down."""
+    env = tenant.profile.get("model_key_env")
+    if not env or not os.getenv(env):
+        return model
+    if tenant.slug not in _tenant_models:
+        _tenant_models[tenant.slug] = build_model(api_key=os.environ[env])
+    return _tenant_models[tenant.slug]
 
 # Public MCP endpoint (streamable HTTP) for any AI assistant or agent.
 _public_host = os.getenv("RENDER_EXTERNAL_HOSTNAME") or os.getenv("MECENAI_PUBLIC_HOST", "")
@@ -54,23 +66,32 @@ app.mount("/mcp", mcp_default)
 
 # Simple abuse protection for the public demo: per-visitor and global daily caps.
 PER_MINUTE = int(os.getenv("MECENAI_PER_MINUTE", "6"))
-PER_DAY_TOTAL = int(os.getenv("MECENAI_PER_DAY", "250"))
+PER_DAY_TOTAL = int(os.getenv("MECENAI_PER_DAY", "250"))   # per tenant: one busy site cannot use up the others
 _visits: dict[str, deque] = defaultdict(deque)
-_day = {"date": "", "count": 0}
+_days: dict[str, dict] = defaultdict(lambda: {"date": "", "count": 0})
 
 
-def _check_limits(ip: str) -> None:
+def _check_limits(ip: str, tenant: Tenant | None = None) -> None:
     now = time.time()
     q = _visits[ip]
     while q and now - q[0] > 60:
         q.popleft()
+    day = _days[tenant.slug if tenant else ""]
     today = time.strftime("%Y-%m-%d", time.gmtime(now))
-    if _day["date"] != today:
-        _day.update(date=today, count=0)
-    if len(q) >= PER_MINUTE or _day["count"] >= PER_DAY_TOTAL:
-        raise HTTPException(429, "The demo is busy — please try again in a minute.")
+    if day["date"] != today:
+        day.update(date=today, count=0)
+    limit = int(tenant.profile.get("chats_per_day", PER_DAY_TOTAL)) if tenant else PER_DAY_TOTAL
+    if len(q) >= PER_MINUTE or day["count"] >= limit:
+        raise HTTPException(429, "The concierge is busy — please try again in a minute.")
     q.append(now)
-    _day["count"] += 1
+    day["count"] += 1
+
+
+BUSY = {
+    "en": "I can't reach the concierge's model right now — please try again in a minute.",
+    "ru": "Сейчас не могу связаться с моделью консьержа — попробуйте, пожалуйста, через минуту.",
+    "ar": "لا أستطيع الوصول إلى نموذج المساعد الآن — يرجى المحاولة بعد دقيقة.",
+}
 
 
 def client_ip(request: Request) -> str:
@@ -160,15 +181,15 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
     tenant = get_tenant(req.tenant)
     check_origin(request, tenant)
     ip = client_ip(request)
-    _check_limits(ip)
+    _check_limits(ip, tenant)
     try:
-        return ChatResponse(**concierge.answer(model, req.message, [t.model_dump() for t in req.history], req.lang,
+        return ChatResponse(**concierge.answer(model_for(tenant), req.message, [t.model_dump() for t in req.history], req.lang,
                                                f"{tenant.slug}:{ip}", req.artwork_id, tenant))
     except HTTPException:
         raise
     except Exception:  # model provider down or rate-limited: never leak details
-        return ChatResponse(reply="I can't reach the concierge's model right now — please try again shortly.",
-                            tool_calls=[], sig="")
+        lang = req.lang or concierge.detect_lang(req.message) or "en"
+        return ChatResponse(reply=BUSY.get(lang, BUSY["en"]), tool_calls=[], sig="")
 
 
 @app.get("/catalog")

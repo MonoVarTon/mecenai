@@ -136,6 +136,9 @@ def load_tenant(folder: Path) -> Tenant:
         raise TenantError(f"{slug}: profile slug '{profile.get('slug')}' does not match its folder")
     if not profile.get("artist", {}).get("name"):
         raise TenantError(f"{slug}: artist.name is required")
+    key_env = profile.get("model_key_env", "")
+    if key_env and not re.fullmatch(r"[A-Z][A-Z0-9_]{2,63}", key_env):
+        raise TenantError(f"{slug}: model_key_env must be the NAME of an environment variable, not a key")
     for origin in profile.get("site_origins", []):
         if not re.fullmatch(r"https://[a-z0-9.-]+(:\d+)?", origin):
             raise TenantError(f"{slug}: site origin '{origin}' must look like https://example.com")

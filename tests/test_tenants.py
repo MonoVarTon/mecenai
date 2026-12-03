@@ -166,3 +166,72 @@ def test_mcp_endpoints_are_mounted_per_tenant():
     assert r_b.status_code == 200 and "tidal-form" in r_b.text and "venus" not in r_b.text
     assert r_a.status_code == 200 and "venus" in r_a.text and "tidal-form" not in r_a.text
     assert r_legacy.status_code == 200 and "venus" in r_legacy.text
+
+
+# --- language, limits, model keys, token budget -----------------------------------------------------------------
+
+def test_language_is_detected_when_the_caller_sends_none():
+    seen = {}
+
+    class Spy:
+        def create(self, system, **_):
+            seen["system"] = system
+            return {"stop_reason": "end_turn", "content": [{"type": "text", "text": "ok"}]}
+
+    concierge.answer(Spy(), "How much is Venus?", tenant=ta())
+    assert "answer only in English" in seen["system"]
+    concierge.answer(Spy(), "Сколько стоит Venus?", tenant=ta())
+    assert "answer only in Russian" in seen["system"]
+    assert concierge.detect_lang("123 ?") is None
+
+
+def test_daily_chat_cap_is_per_tenant(monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "_days", __import__("collections").defaultdict(lambda: {"date": "", "count": 0}))
+    monkeypatch.setitem(tb().profile, "chats_per_day", 1)
+    ok = client.post("/chat", json={"message": "hi", "tenant": B}, headers={"x-forwarded-for": "9.9.9.1"})
+    capped = client.post("/chat", json={"message": "hi", "tenant": B}, headers={"x-forwarded-for": "9.9.9.2"})
+    other = client.post("/chat", json={"message": "hi", "tenant": A}, headers={"x-forwarded-for": "9.9.9.3"})
+    assert (ok.status_code, capped.status_code, other.status_code) == (200, 429, 200)
+
+
+def test_a_tenant_can_bring_its_own_model_key(monkeypatch):
+    import app.main as main
+    assert main.model_for(tb()) is main.model
+    monkeypatch.setitem(tb().profile, "model_key_env", "MECENAI_TEST_KEY_B")
+    monkeypatch.setenv("MECENAI_TEST_KEY_B", "test-key")
+    monkeypatch.setattr(main, "_tenant_models", {})
+    assert main.model_for(tb()) is not main.model and main.model_for(ta()) is main.model
+
+
+def test_profile_must_not_hold_a_key(tmp_path):
+    import shutil
+    from app.tenants import TenantError, load_tenant
+    from pathlib import Path
+    src = Path(__file__).resolve().parent.parent / "examples" / "tenants" / "atelier-demo"
+    dst = tmp_path / "atelier-demo"
+    shutil.copytree(src, dst)
+    prof = json.loads((dst / "profile.json").read_text())
+    prof["model_key_env"] = "gsk_live_secret_value_123"
+    (dst / "profile.json").write_text(json.dumps(prof))
+    with pytest.raises(TenantError, match="NAME of an environment variable"):
+        load_tenant(dst)
+
+
+def test_series_search_stays_small_and_one_work_keeps_its_story():
+    many = tools.run_tool("find_artworks", {"query": "planet"}, tenant=ta())
+    one = tools.run_tool("find_artworks", {"query": "venus"}, tenant=ta())
+    assert len(many) > tools.STORY_LIMIT and all("description" not in a for a in many)
+    assert len(one) == 1 and one[0]["description"]
+
+
+def test_model_outage_message_speaks_the_visitor_language(monkeypatch):
+    import app.main as main
+
+    class Down:
+        def create(self, **_):
+            raise RuntimeError("provider down")
+
+    monkeypatch.setattr(main, "model", Down())
+    r = client.post("/chat", json={"message": "Сколько стоит Venus?"}, headers={"x-forwarded-for": "9.9.9.9"})
+    assert r.status_code == 200 and "попробуйте" in r.json()["reply"]

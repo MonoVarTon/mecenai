@@ -50,7 +50,8 @@ def build_mcp(tenant: Tenant) -> MCPServer:
         Use it when the user names a painting or a series. To browse or filter the whole catalogue use list_artworks;
         for one artwork whose id you already know use get_artwork.
         Returns a list (possibly empty) of artworks, each with: id, title, series, technique, size_cm, year,
-        available (bool), image (thumbnail URL), url (artwork page) and description. Never contains prices.
+        available (bool), url (artwork page); image and description only when at most 3 works match (use get_artwork
+        for one work's full details). Never contains prices.
         Example: query="venus" -> [{"id": "venus", "title": "Venus", "series": "I am a Planet", "size_cm": "60×80", ...}]
         """
         return run_tool("find_artworks", {"query": query}, "mcp", tenant)

@@ -71,6 +71,17 @@ _RU = "йцукенгшщзхъфывапролджэячсмитьбюёЙЦУ�
 _LAYOUT = str.maketrans(_EN, _RU)
 
 
+def detect_lang(text: str) -> str | None:
+    """The visitor's language from the script they write in; None when the text has no letters to go by."""
+    if re.search(r"[\u0600-\u06FF]", text):
+        return "ar"
+    if re.search(r"[а-яА-ЯёЁ]", text):
+        return "ru"
+    if re.search(r"[A-Za-z]{3,}", text):
+        return "en"
+    return None
+
+
 def fix_layout(text: str) -> str:
     """Return the Russian reading of text typed in the wrong layout, or the text unchanged."""
     if re.search(r"[а-яА-ЯёЁ]", text) or re.search(r"https?://|@", text):
@@ -164,6 +175,8 @@ def answer(model, question: str, history: list[dict] | None = None, lang: str | 
     fixed = fix_layout(question)
     if fixed != question:
         lang = "ru"  # the browser guessed English from Latin letters, but the visitor writes Russian
+    elif lang not in LANGS:
+        lang = detect_lang(fixed)  # API callers may omit lang: answer in the language of the question
     messages.append({"role": "user", "content": fixed})
     tool_calls: list[str] = []
 
