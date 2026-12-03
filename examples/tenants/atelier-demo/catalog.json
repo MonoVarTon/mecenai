@@ -1,0 +1,44 @@
+{
+  "artist": "Marco Rinaldi",
+  "about": "Fictional sculptor used to demonstrate a second Mecenai tenant.",
+  "website": "https://atelier-demo.example",
+  "price_policy": "All prices are in euros; delivery within the EU is included.",
+  "artworks": [
+    {
+      "id": "tidal-form",
+      "title": "Tidal Form",
+      "series": "Bronze Tides",
+      "technique": "Bronze",
+      "size_cm": "40×25×20",
+      "year": 2024,
+      "available": true,
+      "price_rule": "price:2800",
+      "url": "https://atelier-demo.example/works/tidal-form/",
+      "description": "A bronze wave folding into itself."
+    },
+    {
+      "id": "salt-wind",
+      "title": "Salt Wind",
+      "series": "Bronze Tides",
+      "technique": "Bronze",
+      "size_cm": "55×30×18",
+      "year": 2023,
+      "available": false,
+      "price_rule": "sold",
+      "url": "https://atelier-demo.example/works/salt-wind/",
+      "description": "A slender bronze shaped by an imagined sea wind."
+    },
+    {
+      "id": "quiet-stone",
+      "title": "Quiet Stone",
+      "series": "Marble Silence",
+      "technique": "Carrara marble",
+      "size_cm": "30×30×30",
+      "year": 2025,
+      "available": true,
+      "price_rule": "on_request",
+      "url": "https://atelier-demo.example/works/quiet-stone/",
+      "description": "A polished marble sphere with one rough face."
+    }
+  ]
+}

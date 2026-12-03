@@ -1,0 +1,26 @@
+{
+  "slug": "budzko",
+  "artist": {
+    "name": "Katsiaryna Budzko",
+    "name_ru": "Катерина Будзько",
+    "name_ar": "كاتسيارينا بودزكو",
+    "pronoun": "she",
+    "role": "painter"
+  },
+  "website": "https://budzko.art",
+  "site_origins": [
+    "https://budzko.art",
+    "https://www.budzko.art"
+  ],
+  "contact_url": "https://budzko.art/api/contact",
+  "catalog_url": "",
+  "currency": "USD",
+  "barter": true,
+  "artwork_path_pattern": "^/gallery/([a-z0-9-]+)/?$",
+  "greeting": {
+    "en": "Hello! I'm Katsiaryna Budzko's concierge. Ask me about her paintings, prices or availability.",
+    "ru": "Здравствуйте! Я консьерж художницы Катерины Будзько. Спросите о её картинах, ценах или наличии.",
+    "ar": "مرحباً! أنا مساعد الفنانة كاتسيارينا بودزكو. اسألني عن لوحاتها وأسعارها وتوفرها."
+  },
+  "featured_series": "Silent Lights"
+}

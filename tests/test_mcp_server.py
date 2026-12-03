@@ -4,6 +4,7 @@ import json
 import anyio
 from mcp import Client
 
+from app.tenants import registry
 from app import tools
 from mcp_server import mcp
 
@@ -45,8 +46,6 @@ def test_prices_only_via_rule():
 
 
 def test_request_viewing_validates(tmp_path, monkeypatch):
-    monkeypatch.setattr(tools, "REQUESTS_FILE", tmp_path / "req.jsonl")
-    monkeypatch.setattr(tools, "CONTACT_URL", "")
 
     async def go():
         async with Client(mcp) as c:
@@ -59,7 +58,7 @@ def test_request_viewing_validates(tmp_path, monkeypatch):
     assert "not available" in sold
     assert "valid email" in bad
     assert json.loads(ok)["ok"] is True
-    assert (tmp_path / "req.jsonl").read_text().count("\n") == 1
+    assert tools.requests_file(registry().default).read_text().count("\n") == 1
 
 
 def test_get_artwork_has_details_but_no_price():

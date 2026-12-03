@@ -13,13 +13,13 @@ def _text(question: str) -> str:
 class ScriptedModel:
     """Deterministic stand-in for an LLM: decides on tool calls the way a real model would."""
 
-    def create(self, system: str, tools: list, messages: list) -> dict:
+    def create(self, system: str, tools: list, messages: list, tenant=None) -> dict:
         last = messages[-1]
 
         # 1) A fresh visitor question -> look for a series name, ask for find_artworks.
         if last["role"] == "user" and isinstance(last["content"], str):
             q = _text(last["content"]).lower()
-            series = next((s for s in series_names() if s.lower() in q), None)
+            series = next((s for s in series_names(tenant) if s.lower() in q), None)
             if series is None:
                 return self._end("I don't want to guess — let me check with the artist and come back to you.")
             return self._tool("find_artworks", {"query": series}, "Let me check the catalogue.")
@@ -113,7 +113,7 @@ class OpenAICompatibleModel:
         stop = "tool_use" if any(b["type"] == "tool_use" for b in content) else "end_turn"
         return {"stop_reason": stop, "content": content, "usage": data.get("usage", {})}
 
-    def create(self, system: str, tools: list, messages: list) -> dict:
+    def create(self, system: str, tools: list, messages: list, tenant=None) -> dict:
         body = {"model": self.model, "temperature": 0.2, **self.to_openai(system, tools, messages)}
         for attempt in range(4):  # retry + backoff on rate limits (429) and busy provider (5xx)
             r = self.client.post(self.url, json=body)
@@ -128,9 +128,9 @@ class OpenAICompatibleModel:
         return self.from_openai(r.json())
 
 
-def build_model():
+def build_model(api_key: str | None = None):
     from . import config
 
     if config.MODEL_BACKEND == "groq":
-        return OpenAICompatibleModel(config.GROQ_API_KEY, config.GROQ_MODEL, config.GROQ_URL)
+        return OpenAICompatibleModel(api_key or config.GROQ_API_KEY, config.GROQ_MODEL, config.GROQ_URL)
     return ScriptedModel()
