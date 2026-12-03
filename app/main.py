@@ -1,7 +1,9 @@
 import os
 import time
+
+import anyio
 from collections import defaultdict, deque
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -45,24 +47,97 @@ def _mcp_app(tenant: Tenant):
                                                             transport_security=_security)
 
 
-# One MCP endpoint per tenant: /mcp/<slug>/. The bare /mcp/ stays with the default tenant, so directory listings
-# (Glama, MCP Registry) made before tenants existed keep working.
-mcp_apps = {t.slug: _mcp_app(t) for t in registry()}
-mcp_default = _mcp_app(registry().default)
+class MCPDispatch:
+    """/mcp/<slug>/ -> that tenant's MCP server; bare /mcp/ -> the default tenant (keeps old directory listings).
+    Servers start lazily inside the app's lifespan, so a client added to the studio repository gets its endpoint
+    without a redeploy; a changed profile restarts only that tenant's server."""
+
+    def __init__(self):
+        self.apps: dict[str, tuple[object, object]] = {}   # key -> (tenant object, ASGI app)
+        self.scopes: dict[str, anyio.CancelScope] = {}
+        self.tg = None
+        self.lock = anyio.Lock()
+
+    async def _start(self, key: str, tenant: Tenant):
+        app = _mcp_app(tenant)
+
+        scope = anyio.CancelScope()
+
+        async def run(*, task_status=anyio.TASK_STATUS_IGNORED):
+            with scope:
+                async with app.router.lifespan_context(app):
+                    task_status.started()
+                    await anyio.sleep_forever()
+
+        old = self.scopes.get(key)
+        await self.tg.start(run)
+        self.apps[key], self.scopes[key] = (tenant, app), scope
+        if old is not None:  # the tenant's profile or catalogue changed: retire its previous server
+            old.cancel()
+        return app
+
+    async def app_for(self, key: str, tenant: Tenant):
+        held = self.apps.get(key)
+        if held and held[0] is tenant:
+            return held[1]
+        async with self.lock:
+            held = self.apps.get(key)
+            if held and held[0] is tenant:
+                return held[1]
+            return await self._start(key, tenant)
+
+    async def __call__(self, scope, receive, send):
+        path = scope["path"]
+        rest = path[len("/mcp"):].lstrip("/")
+        slug = rest.split("/", 1)[0] if rest else ""
+        reg = registry()
+        if slug and slug in reg.tenants:
+            key, tenant, prefix = slug, reg.tenants[slug], f"/mcp/{slug}"
+        elif not slug:
+            key, tenant, prefix = "", reg.default, "/mcp"
+        else:
+            await send({"type": "http.response.start", "status": 404,
+                        "headers": [(b"content-type", b"application/json")]})
+            await send({"type": "http.response.body", "body": b'{"detail":"unknown tenant"}'})
+            return
+        app = await self.app_for(key, tenant)
+        await app({**scope, "root_path": scope.get("root_path", "") + prefix}, receive, send)
+
+
+mcp_dispatch = MCPDispatch()
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    async with AsyncExitStack() as stack:
-        for sub in [*mcp_apps.values(), mcp_default]:
-            await stack.enter_async_context(sub.router.lifespan_context(sub))
+    async with anyio.create_task_group() as tg:
+        mcp_dispatch.tg = tg
         yield
+        tg.cancel_scope.cancel()
+    mcp_dispatch.apps.clear()
 
 
-app = FastAPI(title="Mecenai", version="0.9.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-for _slug, _sub in mcp_apps.items():
-    app.mount(f"/mcp/{_slug}", _sub)
-app.mount("/mcp", mcp_default)
+app = FastAPI(title="Mecenai", version="0.9.1", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+class _MCPFront:
+    """Outermost ASGI layer: /mcp traffic goes straight to the tenant dispatcher, everything else to FastAPI."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and (scope["path"] == "/mcp" or scope["path"].startswith("/mcp/")):
+            if mcp_dispatch.tg is None:  # lifespan not running (e.g. a bare test client): start nothing, refuse
+                await send({"type": "http.response.start", "status": 503, "headers": []})
+                await send({"type": "http.response.body", "body": b""})
+                return
+            await mcp_dispatch(scope, receive, send)
+            return
+        await self.inner(scope, receive, send)
+
+    def __getattr__(self, name):  # app.version, app.routes, … stay reachable
+        return getattr(self.inner, name)
+
 
 # Simple abuse protection for the public demo: per-visitor and global daily caps.
 PER_MINUTE = int(os.getenv("MECENAI_PER_MINUTE", "6"))
@@ -200,3 +275,7 @@ def catalog(t: str | None = Query(default=None, max_length=40)) -> dict:
     tenant = get_tenant(t)
     return {"artist": tenant.name, "about": tenant.catalog.get("about", ""), "website": tenant.website,
             "artworks": [public(a) for a in tenant.artworks()]}
+
+
+# uvicorn app.main:app — MCP front door around the FastAPI app
+app = _MCPFront(app)

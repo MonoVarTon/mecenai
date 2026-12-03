@@ -1,0 +1,68 @@
+name: deploy guard
+
+# Production must run what is on main. After every push to main and every hour this compares the version that
+# https://mecenai.onrender.com/health reports with the version in app/main.py. If production is behind, it asks
+# Render to deploy (when the RENDER_DEPLOY_HOOK secret is set) and keeps one open GitHub issue until it catches up.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: deploy-guard
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      HEALTH_URL: https://mecenai.onrender.com/health
+      TITLE: "Production is behind main"
+      GH_TOKEN: ${{ github.token }}
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare production with main
+        id: cmp
+        run: |
+          set -euo pipefail
+          want=$(grep -oP 'version="\K[0-9.]+' app/main.py | head -1)
+          echo "want=$want" >> "$GITHUB_OUTPUT"
+          live() { curl -s -m 90 "$HEALTH_URL" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("version",""))' 2>/dev/null || true; }
+          # a fresh push needs a few minutes to build: wait up to 15 minutes before calling it behind
+          tries=1; [ "${{ github.event_name }}" = "push" ] && tries=30
+          for i in $(seq 1 $tries); do
+            got=$(live); [ "$got" = "$want" ] && break; [ "$i" -lt "$tries" ] && sleep 30
+          done
+          if [ "$got" != "$want" ] && [ -n "$HOOK" ]; then
+            echo "Production $got, main $want: asking Render to deploy"
+            curl -s -m 30 -X POST "$HOOK" > /dev/null || true
+            for i in $(seq 1 30); do got=$(live); [ "$got" = "$want" ] && break; sleep 30; done
+          fi
+          echo "got=$got" >> "$GITHUB_OUTPUT"
+          echo "Production: ${got:-unreachable} · main: $want"
+
+      - name: Open or update the issue when production is behind
+        if: steps.cmp.outputs.got != steps.cmp.outputs.want
+        run: |
+          body="Production reports **${{ steps.cmp.outputs.got || 'no answer' }}**, main is **${{ steps.cmp.outputs.want }}** (checked $(date -u '+%Y-%m-%d %H:%M UTC'), run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+          Deploy main on Render (Manual Deploy → Deploy latest commit) or check that Render is connected to this repository."
+          n=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$TITLE" --body "$body"; fi
+          exit 1
+
+      - name: Close the issue once production caught up
+        if: steps.cmp.outputs.got == steps.cmp.outputs.want
+        run: |
+          for n in $(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Production runs ${{ steps.cmp.outputs.want }} — in sync with main."
+          done

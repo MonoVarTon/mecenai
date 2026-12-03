@@ -15,3 +15,7 @@ services:
         sync: false
       - key: MECENAI_CONTACT_URL
         value: https://budzko.art/api/contact
+      - key: MECENAI_TENANTS_REPO           # the studio's private client repository
+        value: MonoVarTon/mecenai-clients
+      - key: MECENAI_TENANTS_TOKEN          # fine-grained token: Contents read-only, that repository only
+        sync: false

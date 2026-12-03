@@ -22,6 +22,10 @@ PRICE_RULE_RE = re.compile(r"sold|on_request|(price|from|usd|from_usd):\d+")
 ROOT = Path(__file__).resolve().parent.parent
 TENANTS_DIR = Path(os.getenv("MECENAI_TENANTS_DIR", str(ROOT / "tenants")))
 CATALOG_TTL = int(os.getenv("MECENAI_CATALOG_TTL", "600"))
+# The studio's private client repository (owner/repo). Read with a read-only token; refreshed every CATALOG_TTL.
+TENANTS_REPO = os.getenv("MECENAI_TENANTS_REPO", "")
+TENANTS_REF = os.getenv("MECENAI_TENANTS_REF", "main")
+GITHUB_API = os.getenv("MECENAI_GITHUB_API", "https://api.github.com")
 
 
 class TenantError(ValueError):
@@ -128,10 +132,15 @@ class Tenant:
 
 
 def load_tenant(folder: Path) -> Tenant:
-    slug = folder.name
+    profile = json.loads((folder / "profile.json").read_text(encoding="utf-8"))
+    catalog_file = folder / "catalog.json"
+    catalog = json.loads(catalog_file.read_text(encoding="utf-8")) if catalog_file.exists() else None
+    return make_tenant(folder.name, profile, catalog)
+
+
+def make_tenant(slug: str, profile: dict, catalog: dict | None) -> Tenant:
     if not SLUG_RE.fullmatch(slug):
         raise TenantError(f"bad tenant folder name '{slug}'")
-    profile = json.loads((folder / "profile.json").read_text(encoding="utf-8"))
     if profile.get("slug", slug) != slug:
         raise TenantError(f"{slug}: profile slug '{profile.get('slug')}' does not match its folder")
     if not profile.get("artist", {}).get("name"):
@@ -142,9 +151,8 @@ def load_tenant(folder: Path) -> Tenant:
     for origin in profile.get("site_origins", []):
         if not re.fullmatch(r"https://[a-z0-9.-]+(:\d+)?", origin):
             raise TenantError(f"{slug}: site origin '{origin}' must look like https://example.com")
-    catalog_file = folder / "catalog.json"
-    if catalog_file.exists():
-        catalog = validate_catalog(json.loads(catalog_file.read_text(encoding="utf-8")))
+    if catalog is not None:
+        catalog = validate_catalog(catalog)
     elif profile.get("catalog_url"):
         catalog = {"artworks": []}
     else:
@@ -167,21 +175,79 @@ def _apply_legacy_env(t: Tenant) -> None:
         t.catalog_url = os.environ["MECENAI_CATALOG_URL"]
 
 
+def fetch_repo_tenants(repo: str, token: str, ref: str = "main", errors: list | None = None) -> dict[str, Tenant]:
+    """Tenants from the studio's private GitHub repository: tenants/<slug>/profile.json + catalog.json.
+    A broken client folder is skipped (and reported in `errors`), never taking the others down."""
+    import httpx
+
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28"}
+    raw = {**headers, "Accept": "application/vnd.github.raw+json"}
+    base = f"{GITHUB_API}/repos/{repo}/contents/tenants"
+    with httpx.Client(timeout=15) as http:
+        listing = http.get(base, params={"ref": ref}, headers=headers)
+        listing.raise_for_status()
+        out: dict[str, Tenant] = {}
+        for item in listing.json():
+            slug = item.get("name", "")
+            if item.get("type") != "dir" or slug.startswith((".", "_")):
+                continue
+            try:
+                p = http.get(f"{base}/{slug}/profile.json", params={"ref": ref}, headers=raw)
+                p.raise_for_status()
+                c = http.get(f"{base}/{slug}/catalog.json", params={"ref": ref}, headers=raw)
+                catalog = c.json() if c.status_code == 200 else None
+                out[slug] = make_tenant(slug, p.json(), catalog)
+            except Exception as e:  # noqa: BLE001 - one bad client must not break the rest
+                if errors is not None:
+                    errors.append(f"{slug}: {e}")
+    return out
+
+
 class Registry:
-    def __init__(self, folder: Path = TENANTS_DIR, default: str | None = None):
+    def __init__(self, folder: Path = TENANTS_DIR, default: str | None = None,
+                 repo: str = TENANTS_REPO, ref: str = TENANTS_REF):
         self.folder = folder
+        self.repo = repo
+        self.ref = ref
+        self.errors: list[str] = []
         self.tenants: dict[str, Tenant] = {}
-        if not folder.is_dir():
-            raise TenantError(f"tenants folder not found: {folder}")
-        for sub in sorted(p for p in folder.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
-            t = load_tenant(sub)
-            self.tenants[t.slug] = t
+        self._synced = time.time()
+        if folder.is_dir():
+            for sub in sorted(p for p in folder.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
+                t = load_tenant(sub)
+                self.tenants[t.slug] = t
+        self.sync(force=True)
         if not self.tenants:
-            raise TenantError(f"no tenants in {folder}")
+            raise TenantError(f"no tenants in {folder} or {repo or 'no repository'}")
         self.default_slug = default or os.getenv("MECENAI_DEFAULT_TENANT") or next(iter(self.tenants))
         if self.default_slug not in self.tenants:
             raise TenantError(f"default tenant '{self.default_slug}' is not configured")
         _apply_legacy_env(self.tenants[self.default_slug])
+
+    def sync(self, force: bool = False) -> bool:
+        """Pull client profiles from the private repository (if configured). Repository tenants replace local
+        ones with the same slug; on any error the current set stays. Returns True when something changed."""
+        token = os.getenv("MECENAI_TENANTS_TOKEN", "")
+        if not self.repo or not token or (not force and time.time() - self._synced < CATALOG_TTL):
+            return False
+        self._synced = time.time()
+        errors: list[str] = []
+        try:
+            fresh = fetch_repo_tenants(self.repo, token, self.ref, errors)
+        except Exception as e:  # noqa: BLE001
+            self.errors = [f"repository: {e}"]
+            return False
+        self.errors = errors
+        changed = False
+        for slug, t in fresh.items():
+            old = self.tenants.get(slug)
+            if old is None or old.profile != t.profile or old.catalog != t.catalog:
+                self.tenants[slug] = t
+                changed = True
+        if changed and getattr(self, "default_slug", None) in fresh:
+            _apply_legacy_env(self.tenants[self.default_slug])
+        return changed
 
     def get(self, slug: str | None) -> Tenant:
         """The tenant for a slug; no slug = the default tenant. Unknown slugs raise KeyError, never fall back."""
@@ -206,6 +272,8 @@ def registry() -> Registry:
     global _registry
     if _registry is None:
         _registry = Registry()
+    else:
+        _registry.sync()  # cheap: only every CATALOG_TTL seconds, and only with a repository configured
     return _registry
 
 
