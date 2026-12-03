@@ -8,6 +8,7 @@ from mcp import Client
 
 import mcp_server
 from app import concierge, tools
+from app import main
 from app.main import app
 from app.tenants import registry
 
@@ -131,8 +132,8 @@ def test_http_catalog_profile_and_embed_are_per_tenant():
     prof = client.get("/profile", params={"t": B}).json()
     assert prof["artist"]["name"] == "Marco Rinaldi" and "contact_url" not in json.dumps(prof)
     csp = client.get("/embed", params={"t": B}).headers["content-security-policy"]
-    assert "https://atelier-demo.example" in csp and "budzko" not in csp
-    assert "budzko.art" in client.get("/embed").headers["content-security-policy"]
+    assert "https://atelier-demo.example" in csp.split() and "budzko" not in csp
+    assert "https://budzko.art" in client.get("/embed").headers["content-security-policy"].split()
 
 
 def test_a_site_cannot_talk_for_another_artist():
@@ -186,7 +187,6 @@ def test_language_is_detected_when_the_caller_sends_none():
 
 
 def test_daily_chat_cap_is_per_tenant(monkeypatch):
-    import app.main as main
     monkeypatch.setattr(main, "_days", __import__("collections").defaultdict(lambda: {"date": "", "count": 0}))
     monkeypatch.setitem(tb().profile, "chats_per_day", 1)
     ok = client.post("/chat", json={"message": "hi", "tenant": B}, headers={"x-forwarded-for": "9.9.9.1"})
@@ -196,7 +196,6 @@ def test_daily_chat_cap_is_per_tenant(monkeypatch):
 
 
 def test_a_tenant_can_bring_its_own_model_key(monkeypatch):
-    import app.main as main
     assert main.model_for(tb()) is main.model
     monkeypatch.setitem(tb().profile, "model_key_env", "MECENAI_TEST_KEY_B")
     monkeypatch.setenv("MECENAI_TEST_KEY_B", "test-key")
@@ -226,7 +225,6 @@ def test_series_search_stays_small_and_one_work_keeps_its_story():
 
 
 def test_model_outage_message_speaks_the_visitor_language(monkeypatch):
-    import app.main as main
 
     class Down:
         def create(self, **_):
