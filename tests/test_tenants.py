@@ -1,5 +1,7 @@
 """One engine, many artists: nothing of one tenant may ever reach another."""
 import json
+import shutil
+from pathlib import Path
 
 import anyio
 import pytest
@@ -9,9 +11,9 @@ from mcp import Client
 import mcp_server
 from app import concierge, tools
 from app import main
-from app.main import app
-from app.tenants import registry
+from app.tenants import TenantError, load_tenant, registry
 
+app = main.app
 client = TestClient(app)
 A, B = "budzko", "atelier-demo"
 
@@ -204,9 +206,6 @@ def test_a_tenant_can_bring_its_own_model_key(monkeypatch):
 
 
 def test_profile_must_not_hold_a_key(tmp_path):
-    import shutil
-    from app.tenants import TenantError, load_tenant
-    from pathlib import Path
     src = Path(__file__).resolve().parent.parent / "examples" / "tenants" / "atelier-demo"
     dst = tmp_path / "atelier-demo"
     shutil.copytree(src, dst)
