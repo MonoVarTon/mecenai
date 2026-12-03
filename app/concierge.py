@@ -82,15 +82,24 @@ def _clean_history(history: list[dict] | None) -> list[dict]:
     return out[-10:]
 
 
-_MONEY = re.compile(r"\$\s?(\d[\d,\s\u00a0\u202f]*)|(\d[\d,\s\u00a0\u202f]*)\s?(?:\$|USD|долл)")
+# A run of digits with thousands separators; one linear scan, the context is checked by hand
+# (a regex with a required suffix after an open-ended run backtracks quadratically on long digit strings).
+_NUMBER_RUN = re.compile(r"\d[\d,\s\u00a0\u202f]*")
+_CURRENCY_AFTER = ("$", "USD", "долл")
 
 
 def _amounts(text: str) -> set[int]:
+    """Dollar amounts in text: "$1,050", "$ 95", "1 050 USD", "640 долл."."""
     found = set()
-    for m in _MONEY.finditer(text):
-        digits = re.sub(r"\D", "", m.group(1) or m.group(2) or "")
-        if digits:
-            found.add(int(digits))
+    for m in _NUMBER_RUN.finditer(text):
+        before = m.start()
+        if before and text[before - 1].isspace():
+            before -= 1
+        after = text[m.end():m.end() + 4]
+        if (before and text[before - 1] == "$") or after.startswith(_CURRENCY_AFTER):
+            digits = re.sub(r"\D", "", m.group())
+            if digits:
+                found.add(int(digits))
     return found
 
 
@@ -114,7 +123,7 @@ def plain(text: str) -> str:
     text = re.sub(r"(?m)^#{1,6}\s*", "", text)
     # "$I Hear$" (formula-style quoting) -> «I Hear»; real prices like "$95" are never touched
     text = re.sub(r"\$([^\W\d_][^$\n]{0,80}?)\$", r"«\1»", text)
-    return re.sub(r"<(https?://[^>\s]+)>", r"\1", text)
+    return re.sub(r"<(https?://[^<>\s]+)>", r"\1", text)
 
 
 def answer(model, question: str, history: list[dict] | None = None, lang: str | None = None,

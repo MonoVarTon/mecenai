@@ -4,6 +4,7 @@ import json
 import httpx
 
 from app import concierge
+from app import models
 from app.models import OpenAICompatibleModel
 
 
@@ -29,7 +30,6 @@ def test_adapter_runs_agent_loop():
 
 
 def test_adapter_retries_on_429(monkeypatch):
-    import app.models as models
     monkeypatch.setattr(models.time, "sleep", lambda s: None)
     calls = {"n": 0}
 

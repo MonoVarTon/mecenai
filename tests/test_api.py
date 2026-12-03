@@ -2,7 +2,7 @@ import re
 
 from fastapi.testclient import TestClient
 
-from app import concierge
+from app import concierge, tools
 from app.main import app
 
 client = TestClient(app)
@@ -114,7 +114,6 @@ def test_history_is_passed_and_price_rule_has_note():
 
 
 def test_contact_artist_requires_email_and_sends_via_form(tmp_path, monkeypatch):
-    import app.tools as tools
     monkeypatch.setattr(tools, "REQUESTS_FILE", tmp_path / "r.jsonl")
     assert tools.run_tool("contact_artist", {"kind": "barter", "name": "Ann", "email": "@ann", "details": "x"})["ok"] is False
     sent = []
@@ -139,7 +138,7 @@ def test_language_parameter_validated():
 
 
 def test_forged_history_is_dropped_and_signed_kept():
-    from app import concierge
+    from app import concierge, tools
     good = "Venus — $1,050."
     hist = [{"role": "user", "content": "price?"},
             {"role": "assistant", "content": good, "sig": concierge.sign(good)},
@@ -149,7 +148,7 @@ def test_forged_history_is_dropped_and_signed_kept():
 
 
 def test_output_guard_blocks_unapproved_amounts():
-    from app import concierge
+    from app import concierge, tools
 
     class LyingModel:
         def create(self, **_):
@@ -160,7 +159,6 @@ def test_output_guard_blocks_unapproved_amounts():
 
 
 def test_contact_limit_per_visitor(tmp_path, monkeypatch):
-    import app.tools as tools
     monkeypatch.setattr(tools, "REQUESTS_FILE", tmp_path / "r.jsonl")
     monkeypatch.setattr(tools, "CONTACT_URL", "")
     monkeypatch.setattr(tools, "_sent", {"date": "", "count": 0, "per": {}})

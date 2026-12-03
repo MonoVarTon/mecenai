@@ -4,7 +4,7 @@ import json
 import anyio
 from mcp import Client
 
-import mcp_server
+from app import tools
 from mcp_server import mcp
 
 
@@ -45,7 +45,6 @@ def test_prices_only_via_rule():
 
 
 def test_request_viewing_validates(tmp_path, monkeypatch):
-    import app.tools as tools
     monkeypatch.setattr(tools, "REQUESTS_FILE", tmp_path / "req.jsonl")
     monkeypatch.setattr(tools, "CONTACT_URL", "")
 
