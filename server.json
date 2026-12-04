@@ -7,12 +7,12 @@
     "url": "https://github.com/MonoVarTon/mecenai",
     "source": "github"
   },
-  "version": "0.9.0",
-  "websiteUrl": "https://mecenai.onrender.com",
+  "version": "1.0.0",
+  "websiteUrl": "https://api.mecenai.app",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mecenai.onrender.com/mcp/"
+      "url": "https://api.mecenai.app/mcp/budzko"
     }
   ]
 }
