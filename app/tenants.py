@@ -91,6 +91,18 @@ class Tenant:
         return self.profile.get("currency", "USD")
 
     @property
+    def private(self) -> bool:
+        """A private tenant (a client in testing, works not public yet) answers only with its preview code."""
+        return bool(self.profile.get("private", False))
+
+    def can_open(self, code: str | None) -> bool:
+        if not self.private:
+            return True
+        want = str(self.profile.get("preview_code", ""))
+        import hmac
+        return bool(want) and bool(code) and hmac.compare_digest(want, str(code))
+
+    @property
     def barter(self) -> bool:
         return bool(self.profile.get("barter", False))
 
@@ -143,6 +155,8 @@ def make_tenant(slug: str, profile: dict, catalog: dict | None) -> Tenant:
         raise TenantError(f"bad tenant folder name '{slug}'")
     if profile.get("slug", slug) != slug:
         raise TenantError(f"{slug}: profile slug '{profile.get('slug')}' does not match its folder")
+    if profile.get("private") and len(str(profile.get("preview_code", ""))) < 16:
+        raise TenantError(f"{slug}: a private tenant needs a preview_code of at least 16 characters")
     if not profile.get("artist", {}).get("name"):
         raise TenantError(f"{slug}: artist.name is required")
     key_env = profile.get("model_key_env", "")

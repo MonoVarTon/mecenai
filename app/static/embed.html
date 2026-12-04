@@ -69,7 +69,8 @@ body{min-height:0}
 </section>
 <script>
 const P=new URLSearchParams(location.search);const ART=(P.get('art')||'').replace(/[^a-z0-9-]/g,'').slice(0,60);let ARTT='';
-const TEN=(P.get('t')||'').replace(/[^a-z0-9-]/g,'').slice(0,40);const TQ=TEN?'?t='+encodeURIComponent(TEN):'';
+const TEN=(P.get('t')||'').replace(/[^a-z0-9-]/g,'').slice(0,40);const CODE=(P.get('code')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,100);
+const TQ=(TEN?'?t='+encodeURIComponent(TEN):'?')+(CODE?'&code='+CODE:'');
 let PR={artist:{name:'the artist',pronoun:'they'},greeting:{},series:[],barter:false,website:''};
 const G={she:{en:'her',ru:'художницы',rud:'художнице',ar:'الفنانة'},he:{en:'his',ru:'художника',rud:'художнику',ar:'الفنان'},they:{en:'their',ru:'художника',rud:'художнику',ar:'الفنان'}};
 function texts(){const g=G[PR.artist.pronoun]||G.they,n=PR.artist.name,nr=PR.artist.name_ru||n,na=PR.artist.name_ar||n;
@@ -100,7 +101,7 @@ function add(text,cls,tools){const d=document.createElement('div');d.className='
  (LINK?clean.split(LINK):[clean]).forEach((part,i)=>{if(i%2){const a=document.createElement('a');a.href=part;a.target='_blank';a.rel='noopener';a.textContent=part.replace('https://','');d.appendChild(a)}else d.appendChild(document.createTextNode(part))});
  log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 async function ask(text){if(!text.trim())return;const d=detect(text);if(d!==LANG)setLang(d,true);add(text,'me');q.value='';b.disabled=true;const wait=add('…','bot');
- try{const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,history:hist.slice(-10),lang:LANG,artwork_id:ART||null,tenant:TEN||null})});
+ try{const r=await fetch('/chat'+(CODE?'?code='+CODE:''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,history:hist.slice(-10),lang:LANG,artwork_id:ART||null,tenant:TEN||null})});
   const j=await r.json();wait.remove();add(r.ok?j.reply:(j.detail||'Please try again.'),'bot',r.ok?j.tool_calls:[]);if(r.ok){hist.push({role:'user',content:text},{role:'assistant',content:j.reply,sig:j.sig})}}
  catch(e){wait.remove();add('Connection problem — please try again.','bot')}b.disabled=false;q.focus()}
 f.onsubmit=e=>{e.preventDefault();ask(q.value)};

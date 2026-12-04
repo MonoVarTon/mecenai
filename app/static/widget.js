@@ -9,6 +9,7 @@
   var ds = me.dataset || {};
   var BASE = (ds.base || 'https://mecenai.onrender.com').replace(/\/+$/, '');
   var tenant = (ds.tenant || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  var code = (ds.preview || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 100);  // only for private test tenants
   var meta = document.querySelector('meta[name="mecenai:artwork"]');
   var art = meta ? meta.content : '';
   if (!art) {
@@ -44,7 +45,7 @@
       panel.appendChild(wait);
       frame = document.createElement('iframe');
       frame.title = labels[L];
-      frame.src = BASE + '/embed?lang=' + L + (tenant ? '&t=' + tenant : '') + (art ? '&art=' + encodeURIComponent(art) : '');
+      frame.src = BASE + '/embed?lang=' + L + (tenant ? '&t=' + tenant : '') + (code ? '&code=' + code : '') + (art ? '&art=' + encodeURIComponent(art) : '');
       frame.onload = function () { wait.remove(); };
       panel.appendChild(frame);
     }
