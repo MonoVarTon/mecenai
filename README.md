@@ -7,7 +7,9 @@ Mecenai answers collectors 24/7 in their own language, knows every artwork in th
 
 > *Mecenai* — from *mecenate*, a patron of the arts, + AI. It connects artists with the collectors who will support them.
 
-**▶ Live demo: [mecenai.onrender.com](https://mecenai.onrender.com)** · MCP endpoint: `https://mecenai.onrender.com/mcp/` (the free instance sleeps when idle — the first request may take up to a minute)
+**▶ Live:** MCP endpoint `https://api.mecenai.app/mcp/<artist>` (for example [`/mcp/budzko`](https://api.mecenai.app/mcp/budzko)), sandbox chat [api.mecenai.app/try/mira-test](https://api.mecenai.app/try/mira-test).
+
+> **December 2026:** the production engine moved from Render to Cloudflare Workers (always on, quotas and usage in D1, MCP rate limits, a request form when the AI is off). This repository stays the open reference implementation in Python; the Workers engine follows the same rules and tools.
 
 **▶ In production: [budzko.art](https://budzko.art)** — the concierge of painter Katsiaryna Budzko, on every page of her site (button *Ask about a painting*).
 
@@ -77,7 +79,7 @@ Any MCP client (Claude Desktop, IDEs, other agents) can use the catalogue:
 | resource | `catalog://artist` | the whole catalogue without prices |
 | prompt | `recommend_artwork` | pick works for a collector's wishes |
 
-Remote (any client that supports Streamable HTTP): `https://mecenai.onrender.com/mcp/<tenant>/` — each artist has their own endpoint, e.g. `/mcp/budzko/`. The bare `/mcp/` serves the default tenant.
+Remote (any client that supports Streamable HTTP): `https://api.mecenai.app/mcp/<tenant>` — each artist has their own endpoint, e.g. `/mcp/budzko`.
 
 Local, Claude Desktop (`claude_desktop_config.json`):
 
@@ -102,7 +104,7 @@ tenants/<slug>/catalog.json   artworks: id, title, series, available, price_rule
 Add an artist: copy [`examples/tenants/atelier-demo`](examples/tenants/atelier-demo) to `tenants/<slug>/`, edit both files, deploy. Then put one line on every page of their site:
 
 ```html
-<script src="https://mecenai.onrender.com/widget.js" data-tenant="<slug>" defer></script>
+<script src="https://api.mecenai.app/widget.js" data-tenant="<slug>" defer></script>
 ```
 
 | Guarantee | How it is enforced (and tested in `tests/test_tenants.py`) |
@@ -144,7 +146,7 @@ Mecenai runs on **[budzko.art](https://budzko.art)**, the website and shop of fi
 | What | How it is wired |
 |---|---|
 | Embed | one line on every page: `<script src="/mecenai-widget.js" defer></script>` — a copy of [`app/static/widget.js`](app/static/widget.js); budzko is the default tenant, so it needs no `data-tenant` |
-| Isolation | the chat lives in an iframe from `mecenai.onrender.com`; the site's CSP allows it with a single `frame-src`, nothing else is loosened |
+| Isolation | the chat lives in an iframe from `api.mecenai.app`; the site's CSP allows it with a single `frame-src`, nothing else is loosened |
 | Context | on a painting page (`/gallery/<id>/`) the widget passes the artwork id, so the concierge knows what the visitor is looking at |
 | Catalogue | [`tenants/budzko/catalog.json`](tenants/budzko/catalog.json) mirrors the site's public catalogue: titles, sizes, availability, price rules |
 | Hand-off | “contact the artist” requests go to the artist's inbox; the visitor can also buy directly through the site's checkout |
