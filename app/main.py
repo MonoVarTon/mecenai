@@ -91,7 +91,10 @@ class MCPDispatch:
         rest = path[len("/mcp"):].lstrip("/")
         slug = rest.split("/", 1)[0] if rest else ""
         reg = registry()
-        if slug and slug in reg.tenants:
+        from urllib.parse import parse_qs
+
+        code = (parse_qs(scope.get("query_string", b"").decode()).get("code") or [None])[0]
+        if slug and slug in reg.tenants and reg.tenants[slug].can_open(code):
             key, tenant, prefix = slug, reg.tenants[slug], f"/mcp/{slug}"
         elif not slug:
             key, tenant, prefix = "", reg.default, "/mcp"
@@ -116,7 +119,7 @@ async def lifespan(_app: FastAPI):
     mcp_dispatch.apps.clear()
 
 
-app = FastAPI(title="Mecenai", version="0.9.1", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Mecenai", version="0.9.2", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 class _MCPFront:
@@ -207,11 +210,15 @@ def home() -> FileResponse:
     return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
-def get_tenant(slug: str | None) -> Tenant:
+def get_tenant(slug: str | None, code: str | None = None) -> Tenant:
+    """The tenant for a request. A private tenant without its preview code looks exactly like an unknown one."""
     try:
-        return registry().get(slug)
+        tenant = registry().get(slug)
     except KeyError:
         raise HTTPException(404, "unknown tenant") from None
+    if not tenant.can_open(code):
+        raise HTTPException(404, "unknown tenant")
+    return tenant
 
 
 def check_origin(request: Request, tenant: Tenant) -> None:
@@ -226,9 +233,10 @@ def check_origin(request: Request, tenant: Tenant) -> None:
 
 
 @app.get("/embed", include_in_schema=False)
-def embed(t: str | None = Query(default=None, max_length=40)) -> FileResponse:
+def embed(t: str | None = Query(default=None, max_length=40),
+          code: str | None = Query(default=None, max_length=100)) -> FileResponse:
     """Compact chat for the website widget; only the tenant's own sites may frame it."""
-    tenant = get_tenant(t)
+    tenant = get_tenant(t, code)
     ancestors = " ".join(tenant.site_origins)
     return FileResponse(Path(__file__).parent / "static" / "embed.html",
                         headers={"Content-Security-Policy": f"frame-ancestors 'self' {ancestors}".strip(),
@@ -242,18 +250,19 @@ def widget() -> FileResponse:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "version": app.version, "tenants": len(registry().tenants)}
+    return {"status": "ok", "version": app.version, "tenants": sum(not t.private for t in registry())}
 
 
 @app.get("/profile")
-def profile(t: str | None = Query(default=None, max_length=40)) -> dict:
+def profile(t: str | None = Query(default=None, max_length=40),
+            code: str | None = Query(default=None, max_length=100)) -> dict:
     """Public facts the widget needs to greet visitors (name, languages, series); no endpoints or limits."""
-    return get_tenant(t).public_profile()
+    return get_tenant(t, code).public_profile()
 
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest, request: Request) -> ChatResponse:
-    tenant = get_tenant(req.tenant)
+    tenant = get_tenant(req.tenant, request.query_params.get("code"))
     check_origin(request, tenant)
     ip = client_ip(request)
     _check_limits(ip, tenant)
@@ -268,11 +277,12 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
 
 
 @app.get("/catalog")
-def catalog(t: str | None = Query(default=None, max_length=40)) -> dict:
+def catalog(t: str | None = Query(default=None, max_length=40),
+            code: str | None = Query(default=None, max_length=100)) -> dict:
     """Public catalogue of one tenant without prices (prices only through the concierge's rules)."""
     from .tools import public
 
-    tenant = get_tenant(t)
+    tenant = get_tenant(t, code)
     return {"artist": tenant.name, "about": tenant.catalog.get("about", ""), "website": tenant.website,
             "artworks": [public(a) for a in tenant.artworks()]}
 
