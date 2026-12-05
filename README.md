@@ -7,7 +7,7 @@ Mecenai answers collectors 24/7 in their own language, knows every artwork in th
 
 > *Mecenai* — from *mecenate*, a patron of the arts, + AI. It connects artists with the collectors who will support them.
 
-**▶ Live:** MCP endpoint `https://api.mecenai.app/mcp/<artist>` (for example [`/mcp/budzko`](https://api.mecenai.app/mcp/budzko)), sandbox chat [api.mecenai.app/try/mira-test](https://api.mecenai.app/try/mira-test).
+**▶ Live:** shared MCP catalogue `https://api.mecenai.app/mcp` (search every artist on Mecenai at once), one artist's own endpoint `https://api.mecenai.app/mcp/<artist>` (e.g. `/mcp/budzko`), sandbox chat [api.mecenai.app/try/mira-test](https://api.mecenai.app/try/mira-test).
 
 > **December 2026:** the production engine moved from Render to Cloudflare Workers (always on, quotas and usage in D1, MCP rate limits, a request form when the AI is off). This repository stays the open reference implementation in Python; the Workers engine follows the same rules and tools.
 
@@ -79,7 +79,7 @@ Any MCP client (Claude Desktop, IDEs, other agents) can use the catalogue:
 | resource | `catalog://artist` | the whole catalogue without prices |
 | prompt | `recommend_artwork` | pick works for a collector's wishes |
 
-Remote (any client that supports Streamable HTTP): `https://api.mecenai.app/mcp/<tenant>` — each artist has their own endpoint, e.g. `/mcp/budzko`.
+Remote (any client that supports Streamable HTTP): `https://api.mecenai.app/mcp` is the shared catalogue of every artist who opted in (tools `list_artists`, `search_artworks`, `get_artwork`, `get_price_rule`, `request_viewing`); each artist also has their own endpoint, e.g. `/mcp/budzko`.
 
 Local, Claude Desktop (`claude_desktop_config.json`):
 
