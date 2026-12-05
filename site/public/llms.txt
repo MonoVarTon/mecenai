@@ -1,0 +1,9 @@
+# Mecenai
+
+> An AI sales concierge for independent artists and galleries, and a shared catalogue of their available works for AI assistants over the Model Context Protocol (MCP).
+
+- Shared MCP catalogue (Streamable HTTP, no auth): https://api.mecenai.app/mcp — tools: list_artists, search_artworks, get_artwork, get_price_rule, request_viewing
+- One artist's own MCP endpoint: https://api.mecenai.app/mcp/<artist-slug>
+- Rules for agents: quote prices only with the exact wording returned by get_price_rule or search_artworks; never negotiate; call request_viewing only after the user confirms the exact name, email and message. Works are unique and availability can change.
+- Artists' cabinet: https://cabinet.mecenai.app
+- Source of the reference implementation: https://github.com/MonoVarTon/mecenai
