@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mecenai — AI concierge for artists and galleries</title>
+<meta name="description" content="Mecenai answers collectors on your website, in their language, with only the prices you approved, and makes your works findable by AI assistants that shop for art.">
+<link rel="canonical" href="https://mecenai.app/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mecenai.app/">
+<meta property="og:title" content="Mecenai — every collector gets an answer">
+<meta property="og:description" content="An AI concierge for artists and galleries: on your website and inside every AI assistant that shops for art.">
+<meta property="og:image" content="https://mecenai.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","@id":"https://mecenai.app/#org","name":"Mecenai","url":"https://mecenai.app/","logo":"https://mecenai.app/favicon.svg"},
+ {"@type":"SoftwareApplication","name":"Mecenai","applicationCategory":"BusinessApplication","operatingSystem":"Web",
+  "description":"AI sales concierge and MCP catalogue for independent artists and galleries.","url":"https://mecenai.app/","publisher":{"@id":"https://mecenai.app/#org"},
+  "offers":[{"@type":"Offer","name":"Artist","price":"14.70","priceCurrency":"USD"},{"@type":"Offer","name":"Studio","price":"28.40","priceCurrency":"USD"},{"@type":"Offer","name":"Gallery","price":"61.20","priceCurrency":"USD"}]},
+ {"@type":"FAQPage","mainEntity":[
+  {"@type":"Question","name":"Can the concierge invent a price?","acceptedAnswer":{"@type":"Answer","text":"No. Prices come only from the price rules you set in your cabinet, and every answer is checked: if it contains an amount that is not in your catalogue or in the conversation, the answer is replaced before the visitor sees it."}},
+  {"@type":"Question","name":"What is the shared catalogue for AI agents?","acceptedAnswer":{"@type":"Answer","text":"One MCP address, https://api.mecenai.app/mcp, where AI assistants can search the available works of every artist on Mecenai who has opted in, see approved prices and send viewing requests."}}
+ ]}
+]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="logo" href="/"><i aria-hidden="true"></i>Mecenai</a>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#agents">For AI agents</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="https://cabinet.mecenai.app/login">Sign in</a></nav>
+  <a class="btn sm" href="#access">Request access</a>
+</div></header>
+
+<main id="main">
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">AI concierge for artists and galleries</div>
+    <h1 style="margin-top:22px">Every collector gets an answer. <em>Even at 2&nbsp;a.m.</em></h1>
+    <p class="lead">Mecenai answers questions about your works on your own website, in the collector's language, with only the prices you approved. And it makes your catalogue findable by the AI assistants that now shop for art.</p>
+    <div class="cta"><a class="btn" href="#access">Request access →</a><a class="btn ghost" href="#agents">For AI agents</a></div>
+    <div class="facts"><span>English, Russian, Arabic</span><span>Prices only from your catalogue</span><span>Requests reach you by email</span></div>
+  </div>
+  <div class="demo">
+    <div class="demo-bar"><span>Live concierge · demo artist</span><b>Online</b></div>
+    <iframe src="https://api.mecenai.app/embed?t=mira-test&amp;lang=en" title="Live Mecenai concierge for a demo artist" loading="lazy"></iframe>
+    <p class="demo-note">Mira Solenne is a fictional artist made for this demo. Ask what is available, what a work costs, or ask to see one.</p>
+  </div>
+</div></section>
+
+<section id="problem"><div class="wrap split">
+  <div>
+    <div class="eyebrow">The problem</div>
+    <h2 style="margin-top:18px">Interest arrives when you are asleep.</h2>
+    <p class="lead" style="margin-top:24px">A collector finds a painting at night, in another time zone, and has one question: size, technique, price, can I see it. Nobody answers, and by morning they have moved on. Galleries solve this with staff. Independent artists usually can't.</p>
+  </div>
+  <div class="chat" aria-label="Example conversation">
+    <div class="msg v"><small>Collector · 02:14</small>Is "Blue Hour" still available? What size is it, and does the price include shipping?</div>
+    <div class="msg c"><small>Mecenai</small>Yes, it is available. Oil on linen, 60 × 80 cm, 2025. The price is $1,200, shipping included. Would you like me to ask the artist about a viewing?</div>
+    <div class="msg v"><small>Collector</small>Yes please. I'm Anna, anna@example.com.</div>
+    <div class="msg c"><small>Mecenai</small>Here is what I will send to the artist: "Anna (anna@example.com) would like to view Blue Hour." Send it?</div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">How it works</div><h2 style="margin-top:18px">Three steps, then it works while you paint.</h2></div>
+    <p class="lead">You stay the one who sells. Mecenai answers, qualifies and passes serious people to you.</p></div>
+  <div class="grid c3">
+    <div class="cell"><span class="num">01</span><h3>Publish your catalogue.</h3><p>Add your works in your cabinet: title, size, technique, availability and a price rule for each one. Exact price, "from", or "on request". Nothing goes live until you publish.</p></div>
+    <div class="cell"><span class="num">02</span><h3>Add one line to your site.</h3><p>Paste a single script tag. A discreet "Ask about a painting" button appears, and the concierge can tell which work the visitor is looking at.</p></div>
+    <div class="cell"><span class="num">03</span><h3>Serious collectors reach you.</h3><p>Visitors get answers in their language. When someone wants to buy, view or commission, they confirm the exact message and it arrives in your inbox. You reply as yourself.</p></div>
+  </div>
+</div></section>
+
+<section id="trust"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Built on rules, not hopes</div><h2 style="margin-top:18px">A concierge that invents a price is worse than none.</h2></div>
+    <p class="lead">The language model talks. Your catalogue decides. These rules are enforced in code, not left to the model.</p></div>
+  <div class="grid c3">
+    <div class="cell"><h3>It never invents a price.</h3><p>Prices come only from your price rules. Every answer is checked before it is shown: an amount that is not in your catalogue or the conversation gets the answer replaced.</p></div>
+    <div class="cell"><h3>Nothing is sent without a yes.</h3><p>The concierge shows the visitor the exact request first. Only after they confirm does it reach you. It never accepts, negotiates or promises a deal.</p></div>
+    <div class="cell"><h3>It knows when to stop.</h3><p>When your monthly messages run out, the chat turns into a short request form. Visitors are never left with a broken window, and you are never surprised by a bill.</p></div>
+  </div>
+</div></section>
+
+<section id="agents"><div class="wrap split">
+  <div>
+    <div class="eyebrow">For AI agents</div>
+    <h2 style="margin-top:18px">Your works, findable by AI assistants.</h2>
+    <p class="lead" style="margin-top:24px">People increasingly ask an assistant to find things for them. Mecenai gives those assistants one open door to independent art: a shared catalogue over the Model Context Protocol (MCP). Assistants search, check approved prices and send viewing requests on behalf of collectors.</p>
+    <p style="margin-top:18px">Artists are listed only when they choose to be, and can switch it off in their cabinet. Each artist also has a private address of their own.</p>
+  </div>
+  <div>
+    <div class="code">{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"mecenai"</span>: {
+      <span class="k">"url"</span>: "https://api.mecenai.app/mcp"
+    }
+  }
+}</div>
+    <ul class="tools">
+      <li><code>search_artworks</code>Search every artist by subject, colour, technique, budget</li>
+      <li><code>list_artists</code>Who is in the catalogue and what they make</li>
+      <li><code>get_price_rule</code>The approved price, to be quoted exactly</li>
+      <li><code>request_viewing</code>A real request to the artist, after the user confirms</li>
+    </ul>
+    <p class="note">Listed in the official MCP Registry as <span class="mono">io.github.MonoVarTon/mecenai</span>.</p>
+  </div>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Two ways to start</div><h2 style="margin-top:18px">Set it up yourself, or let your AI do it.</h2></div>
+    <p class="lead">Either way you should spend minutes, not an evening, before your concierge is live.</p></div>
+  <div class="grid c2">
+    <div class="cell"><span class="tag on">Available now</span><h3>In your cabinet, with our helper.</h3>
+      <ol class="steps"><li>Sign in with a link to your email. No passwords.</li><li>Add your works and price rules, then publish.</li><li>Copy one line onto your site, or try it first in your private sandbox.</li></ol></div>
+    <div class="cell"><span class="tag">Coming soon</span><h3>Through your own AI assistant.</h3>
+      <ol class="steps"><li>Tell your assistant: "Connect me to Mecenai."</li><li>It creates your cabinet and loads your works. You confirm by email.</li><li>It hands you the line for your site.</li></ol></div>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Pricing</div><h2 style="margin-top:18px">Pay for answers, not for seats.</h2></div>
+    <p class="lead">Every paid plan includes the concierge on your website, your listing in the shared AI catalogue and requests by email. Plans differ by how many visitor messages the concierge answers each month.</p></div>
+  <div class="grid c4">
+    <div class="cell plan"><span class="num">Sandbox</span><div class="price">$0</div><ul><li>14 days, 100 messages</li><li>Private demo page</li><li>No card needed</li></ul></div>
+    <div class="cell plan feat"><span class="num">Artist</span><div class="price">$14.70<small> / month</small></div><ul><li>1,000 visitor messages</li><li>Concierge on your own site</li><li>Listed for AI agents</li></ul></div>
+    <div class="cell plan"><span class="num">Studio</span><div class="price">$28.40<small> / month</small></div><ul><li>3,000 visitor messages</li><li>For busy sites and studios</li><li>Everything in Artist</li></ul></div>
+    <div class="cell plan"><span class="num">Gallery</span><div class="price">$61.20<small> / month</small></div><ul><li>8,000 visitor messages</li><li>For galleries with steady traffic</li><li>Everything in Studio</li></ul></div>
+  </div>
+  <p class="note">Need more in a busy month? Add 1,000 messages for $6.20. Messages from AI agents through the shared catalogue are not counted. Prices in US dollars.</p>
+</div></section>
+
+<section id="faq"><div class="wrap split">
+  <div><div class="eyebrow">Questions</div><h2 style="margin-top:18px">What artists ask us first.</h2></div>
+  <div>
+    <details><summary>Can the concierge invent a price?</summary><p>No. Prices come only from the price rules you set in your cabinet, and every answer is checked before the visitor sees it. If it contains an amount that is not in your catalogue or in the conversation, the answer is replaced with an offer to check with you.</p></details>
+    <details><summary>Does it sell for me?</summary><p>No. It answers questions and prepares requests. It never accepts an offer, negotiates or confirms a sale. Every purchase, viewing or commission reaches you as an email you answer yourself.</p></details>
+    <details><summary>Which languages does it speak?</summary><p>English, Russian and Arabic today. It answers in the language the visitor writes in.</p></details>
+    <details><summary>Do I need a particular website builder?</summary><p>No. If you can paste one script tag into your pages, it works: hand-made sites, static sites and most site builders that allow custom code.</p></details>
+    <details><summary>What happens when my messages run out?</summary><p>The chat turns into a short request form until the next month or until you add messages. Visitors can still reach you, and you get an email at 80% and at 100% of your plan.</p></details>
+    <details><summary>What is MCP, and do I have to care?</summary><p>MCP is the open protocol AI assistants use to talk to outside services. You don't need to do anything: if you stay listed, assistants can find your available works and send you requests.</p></details>
+    <details><summary>Who can see my data?</summary><p>Your published works and approved prices are public, as they are on your site. Visitors' requests go only to you. You can export or delete your data from your cabinet.</p></details>
+  </div>
+</div></section>
+
+<section id="access"><div class="wrap">
+  <div class="sec-head"><div><div class="eyebrow">Request access</div><h2 style="margin-top:18px">We are onboarding artists and galleries one by one.</h2></div>
+    <p class="lead">Tell us a little about you. We reply personally with your cabinet and a sandbox to try.</p></div>
+  <form class="access" method="post" action="https://api.mecenai.app/access">
+    <div><label for="name">Your name</label><input id="name" name="name" required maxlength="100" autocomplete="name"></div>
+    <div><label for="email">Email</label><input id="email" name="email" type="email" required maxlength="200" autocomplete="email"></div>
+    <div><label for="website">Your website (optional)</label><input id="website" name="website" type="url" maxlength="200" placeholder="https://"></div>
+    <div><label for="kind">I am</label><select id="kind" name="kind"><option value="artist">An artist</option><option value="gallery">A gallery</option><option value="agent">Building an AI agent</option><option value="other">Something else</option></select></div>
+    <div class="full"><label for="message">Anything we should know (optional)</label><textarea id="message" name="message" maxlength="2000"></textarea></div>
+    <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" tabindex="-1" autocomplete="off"></div>
+    <div class="full check"><input type="checkbox" id="consent" name="consent" value="1" required><label for="consent">I agree that Mecenai uses these details to reply to me and set up my cabinet, including through the service providers outside my country listed in the <a href="/privacy/">privacy policy</a>.</label></div>
+    <div class="full"><button class="btn" type="submit">Request access →</button></div>
+  </form>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><a class="logo" href="/"><i aria-hidden="true"></i>Mecenai</a><p style="margin-top:14px">© 2026 Mecenai. An AI concierge for independent art.</p></div>
+  <nav aria-label="Footer"><a href="https://cabinet.mecenai.app/login">Sign in</a><a href="#agents">MCP catalogue</a><a href="https://github.com/MonoVarTon/mecenai">GitHub</a><a href="https://www.producthunt.com/posts/mecenai">Product Hunt</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/dpa/">Data processing</a></nav>
+</div></footer>
+</body>
+</html>
